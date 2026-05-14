@@ -1,0 +1,7 @@
+# 数据库连接配置
+# 复制此文件为 db.properties 并修改为你的数据库信息
+
+jdbc.driver=com.mysql.cj.jdbc.Driver
+jdbc.url=jdbc:mysql://localhost:3306/student_grade_system?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8
+jdbc.username=root
+jdbc.password=your_password_here

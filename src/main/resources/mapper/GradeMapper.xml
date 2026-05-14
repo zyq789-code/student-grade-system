@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.student.mapper.GradeMapper">
+
+    <!--
+        成绩表的联查：关联student表和course表
+        查成绩时需要显示"学生姓名"和"课程名"，而不是只显示ID
+    -->
+    <resultMap id="gradeMap" type="com.student.entity.Grade">
+        <id property="id" column="id"/>
+        <result property="studentId" column="student_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="score" column="score"/>
+        <result property="semester" column="semester"/>
+        <result property="examType" column="exam_type"/>
+        <result property="createTime" column="create_time"/>
+        <!-- 联查出来的额外字段 -->
+        <result property="studentName" column="student_name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="courseName" column="course_name"/>
+    </resultMap>
+
+    <!--
+        所有查询都用这条基础SQL，通过JOIN一次性查出关联信息
+        g.student_name 这些列是别名，对应resultMap里的column
+    -->
+    <sql id="selectGradeWithInfo">
+        SELECT g.*,
+               s.name AS student_name,
+               s.student_no AS student_no,
+               c.course_name AS course_name
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+    </sql>
+
+    <select id="selectAll" resultMap="gradeMap">
+        <include refid="selectGradeWithInfo"/>
+        ORDER BY g.create_time DESC
+    </select>
+
+    <select id="selectById" resultMap="gradeMap">
+        <include refid="selectGradeWithInfo"/>
+        WHERE g.id = #{id}
+    </select>
+
+    <select id="selectByStudentId" resultMap="gradeMap">
+        <include refid="selectGradeWithInfo"/>
+        WHERE g.student_id = #{studentId}
+        ORDER BY g.create_time DESC
+    </select>
+
+    <!--
+        动态条件查询
+        <where> 标签会自动处理 AND，不用手动写 WHERE 1=1
+        <if test="semester != null and semester != ''"> 只有参数不为空时才拼接这个条件
+    -->
+    <select id="selectByCondition" resultMap="gradeMap">
+        <include refid="selectGradeWithInfo"/>
+        <where>
+            <if test="semester != null and semester != ''">
+                AND g.semester = #{semester}
+            </if>
+            <if test="courseId != null">
+                AND g.course_id = #{courseId}
+            </if>
+        </where>
+        ORDER BY g.create_time DESC
+    </select>
+
+    <insert id="insert" parameterType="Grade">
+        INSERT INTO grade(student_id, course_id, score, semester, exam_type)
+        VALUES(#{studentId}, #{courseId}, #{score}, #{semester}, #{examType})
+    </insert>
+
+    <update id="update" parameterType="Grade">
+        UPDATE grade
+        SET student_id=#{studentId}, course_id=#{courseId},
+            score=#{score}, semester=#{semester}, exam_type=#{examType}
+        WHERE id=#{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM grade WHERE id = #{id}
+    </delete>
+
+    <!-- 统计成绩总数 -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM grade
+    </select>
+
+    <!--
+        按课程统计平均成绩
+        返回 List<Map>，每个Map包含 course_name 和 avg_score
+        ROUND(AVG(score), 1) 保留一位小数
+    -->
+    <select id="avgScoreByCourse" resultType="java.util.Map">
+        SELECT c.course_name AS courseName,
+               ROUND(AVG(g.score), 1) AS avgScore
+        FROM grade g
+        LEFT JOIN course c ON g.course_id = c.id
+        GROUP BY g.course_id, c.course_name
+        ORDER BY avgScore DESC
+    </select>
+
+    <!--
+        成绩分布统计
+        CASE WHEN 把分数分成4个等级
+        然后按等级分组计数
+    -->
+    <select id="scoreDistribution" resultType="java.util.Map">
+        SELECT
+            CASE
+                WHEN score >= 90 THEN '优秀'
+                WHEN score >= 80 THEN '良好'
+                WHEN score >= 60 THEN '及格'
+                ELSE '不及格'
+            END AS level,
+            COUNT(*) AS count
+        FROM grade
+        GROUP BY
+            CASE
+                WHEN score >= 90 THEN '优秀'
+                WHEN score >= 80 THEN '良好'
+                WHEN score >= 60 THEN '及格'
+                ELSE '不及格'
+            END
+    </select>
+</mapper>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.student.mapper.CourseMapper">
+
+    <resultMap id="courseMap" type="com.student.entity.Course">
+        <id property="id" column="id"/>
+        <result property="courseNo" column="course_no"/>
+        <result property="courseName" column="course_name"/>
+        <result property="credit" column="credit"/>
+        <result property="teacherId" column="teacher_id"/>
+    </resultMap>
+
+    <select id="selectAll" resultMap="courseMap">
+        SELECT * FROM course
+    </select>
+
+    <select id="selectById" resultMap="courseMap">
+        SELECT * FROM course WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Course">
+        INSERT INTO course(course_no, course_name, credit, teacher_id)
+        VALUES(#{courseNo}, #{courseName}, #{credit}, #{teacherId})
+    </insert>
+
+    <update id="update" parameterType="Course">
+        UPDATE course
+        SET course_no=#{courseNo}, course_name=#{courseName},
+            credit=#{credit}, teacher_id=#{teacherId}
+        WHERE id=#{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM course WHERE id = #{id}
+    </delete>
+
+    <!-- 统计课程总数 -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM course
+    </select>
+</mapper>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.student.mapper.UserMapper">
+
+    <!--
+        user表联查role表
+        用 LEFT JOIN 把用户的角色信息一起查出来
+        association 标签：把查询结果映射成 User 对象里的 role 属性
+    -->
+    <resultMap id="userMap" type="com.student.entity.User">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="realName" column="real_name"/>
+        <result property="roleId" column="role_id"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <!-- association：一对一关联，把role表的字段映射成Role对象 -->
+        <association property="role" javaType="com.student.entity.Role">
+            <result property="id" column="role_id"/>
+            <result property="roleName" column="role_name"/>
+            <result property="roleCode" column="role_code"/>
+        </association>
+    </resultMap>
+
+    <!--
+        根据用户名查询（登录验证用）
+        联查role表，这样登录后就能直接用 user.getRole().getRoleCode() 判断角色
+    -->
+    <select id="selectByUsername" resultMap="userMap">
+        SELECT u.*, r.role_name, r.role_code
+        FROM user u
+        LEFT JOIN role r ON u.role_id = r.id
+        WHERE u.username = #{username}
+    </select>
+
+    <select id="selectById" resultMap="userMap">
+        SELECT u.*, r.role_name, r.role_code
+        FROM user u
+        LEFT JOIN role r ON u.role_id = r.id
+        WHERE u.id = #{id}
+    </select>
+</mapper>

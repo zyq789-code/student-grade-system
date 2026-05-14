@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans
+        http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://www.springframework.org/schema/context
+        http://www.springframework.org/schema/context/spring-context.xsd
+        http://www.springframework.org/schema/tx
+        http://www.springframework.org/schema/tx/spring-tx.xsd">
+
+    <!--
+    第一步：扫描 Service 层的组件
+
+    Spring 会去 com.student.service 包下找所有带 @Service 注解的类
+    自动创建对象并放入 Spring 容器（这就是 IOC 的体现）
+    -->
+    <context:component-scan base-package="com.student.service"/>
+
+    <!--
+    第二步：配置事务管理器
+
+    什么是事务？
+    事务就是"一组操作，要么全成功，要么全失败"
+    举个例子：批量导入成绩，100条数据
+    - 如果导入到第50条出错了，前面49条也要回滚
+    - 不能出现"部分成功部分失败"的情况
+    这就是事务要解决的问题
+
+    DataSourceTransactionManager 就是管这个的
+    它需要知道用哪个数据库连接（ref="dataSource" 指向dao层配置的连接池）
+    -->
+    <bean id="transactionManager"
+          class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!--
+    第三步：开启注解驱动的事务
+
+    加了这行之后，你就可以在 Service 方法上写 @Transactional 注解
+    Spring 会自动帮这个方法加上事务管理
+    -->
+    <tx:annotation-driven transaction-manager="transactionManager"/>
+</beans>

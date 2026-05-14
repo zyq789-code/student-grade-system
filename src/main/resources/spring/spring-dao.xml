@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans
+        http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://www.springframework.org/schema/context
+        http://www.springframework.org/schema/context/spring-context.xsd">
+
+    <!--
+    第一步：加载 db.properties 文件
+    用了 ${jdbc.driver} 这种写法，Spring会从 db.properties 里取值替换进去
+    这就是"外部化配置"的思想——配置和代码分离
+    -->
+    <context:property-placeholder location="classpath:db.properties"/>
+
+    <!--
+    第二步：配置 Druid 数据库连接池
+
+    什么是连接池？
+    每次查数据库都要建立连接（TCP握手、认证），很耗时
+    连接池提前创建好一批连接放着，用的时候拿一个，用完还回去
+    就像共享单车，不用每次骑车都买一辆
+
+    为什么不直接用 DriverManager.getConnection()？
+    因为每次都是新建连接，效率低，高并发时会把数据库拖垮
+    -->
+    <bean id="dataSource" class="com.alibaba.druid.pool.DruidDataSource">
+        <property name="driverClassName" value="${jdbc.driver}"/>
+        <property name="url" value="${jdbc.url}"/>
+        <property name="username" value="${jdbc.username}"/>
+        <property name="password" value="${jdbc.password}"/>
+        <!-- initialSize：启动时创建5个连接 -->
+        <property name="initialSize" value="5"/>
+        <!-- maxActive：最多同时用20个连接 -->
+        <property name="maxActive" value="20"/>
+    </bean>
+
+    <!--
+    第三步：配置 MyBatis 的 SqlSessionFactory
+
+    SqlSessionFactory 是 MyBatis 的核心对象
+    它负责：
+    1. 连接数据库（通过上面的dataSource）
+    2. 知道实体类在哪（typeAliasesPackage）→ 写SQL时不用写全名
+    3. 知道Mapper的XML文件在哪（mapperLocations）
+    4. 加载插件（比如分页插件PageHelper）
+    -->
+    <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <!-- 告诉MyBatis：实体类都在 com.student.entity 包下 -->
+        <property name="typeAliasesPackage" value="com.student.entity"/>
+        <!-- 告诉MyBatis：SQL语句在 classpath:mapper/*.xml 里 -->
+        <property name="mapperLocations" value="classpath:mapper/*.xml"/>
+        <!-- 加载分页插件 -->
+        <property name="plugins">
+            <array>
+                <bean class="com.github.pagehelper.PageInterceptor">
+                    <property name="properties">
+                        <value>helperDialect=mysql</value>
+                    </property>
+                </bean>
+            </array>
+        </property>
+    </bean>
+
+    <!--
+    第四步：扫描 Mapper 接口
+
+    为什么需要这一步？
+    你写一个 Mapper 接口（如 StudentMapper.java），里面只有方法签名，没有实现
+    MyBatis 会在运行时自动帮你生成实现类
+    这行配置就是告诉 Spring：去 com.student.mapper 包下找所有接口，自动生成实现类并注册到容器里
+
+    没有这步的话，你在 Service 里 @Autowired 注入 Mapper 会报错
+    -->
+    <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
+        <property name="basePackage" value="com.student.mapper"/>
+        <property name="sqlSessionFactoryBeanName" value="sqlSessionFactory"/>
+    </bean>
+</beans>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+    namespace 必须是接口的全限定名（包名+类名）
+    这样 MyBatis 才能把这个XML和 StudentMapper 接口关联起来
+-->
+<mapper namespace="com.student.mapper.StudentMapper">
+
+    <!--
+        resultMap：定义"数据库列"和"Java属性"的映射关系
+
+        为什么要手动映射？
+        因为数据库列名是 student_no（下划线），Java属性名是 studentNo（驼峰）
+        MyBatis默认不会自动转换（虽然可以配置，但手动映射更清晰）
+
+        column：数据库列名
+        property：Java属性名
+    -->
+    <resultMap id="studentMap" type="com.student.entity.Student">
+        <id property="id" column="id"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="name" column="name"/>
+        <result property="gender" column="gender"/>
+        <result property="className" column="class_name"/>
+        <result property="enrollmentYear" column="enrollment_year"/>
+        <result property="phone" column="phone"/>
+        <result property="userId" column="user_id"/>
+    </resultMap>
+
+    <!--
+        查询所有学生
+        id="selectAll" 必须和接口方法名一致
+        resultMap="studentMap" 使用上面定义的映射规则
+    -->
+    <select id="selectAll" resultMap="studentMap">
+        SELECT * FROM student
+    </select>
+
+    <!--
+        根据ID查询
+        #{id} 是参数占位符，MyBatis会用 PreparedStatement 防SQL注入
+    -->
+    <select id="selectById" resultMap="studentMap">
+        SELECT * FROM student WHERE id = #{id}
+    </select>
+
+    <!--
+        新增学生
+        parameterType 可以省略，MyBatis会自动推断
+        #{studentNo} 对应 Student 对象的 getStudentNo() 方法
+    -->
+    <insert id="insert" parameterType="Student">
+        INSERT INTO student(student_no, name, gender, class_name, enrollment_year, phone)
+        VALUES(#{studentNo}, #{name}, #{gender}, #{className}, #{enrollmentYear}, #{phone})
+    </insert>
+
+    <!-- 修改学生 -->
+    <update id="update" parameterType="Student">
+        UPDATE student
+        SET student_no=#{studentNo},
+            name=#{name},
+            gender=#{gender},
+            class_name=#{className},
+            enrollment_year=#{enrollmentYear},
+            phone=#{phone}
+        WHERE id=#{id}
+    </update>
+
+    <!-- 删除学生 -->
+    <delete id="deleteById">
+        DELETE FROM student WHERE id = #{id}
+    </delete>
+
+    <!--
+        模糊搜索
+        CONCAT('%', #{keyword}, '%') 是MySQL的拼接函数
+        相当于 '%关键词%'
+
+        注意：这里用的是 #{keyword}（预编译），不是 ${keyword}（直接拼接）
+        用 ${} 会有SQL注入风险！
+    -->
+    <select id="selectByCondition" resultMap="studentMap">
+        SELECT * FROM student
+        WHERE name LIKE CONCAT('%', #{keyword}, '%')
+           OR student_no LIKE CONCAT('%', #{keyword}, '%')
+    </select>
+
+    <!-- 根据用户ID查询学生 -->
+    <select id="selectByUserId" resultMap="studentMap">
+        SELECT * FROM student WHERE user_id = #{userId}
+    </select>
+
+    <!-- 统计学生总数 -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM student
+    </select>
+</mapper>
